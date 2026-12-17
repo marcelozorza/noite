@@ -34,7 +34,7 @@ function criaGrafico(tela, { aoLer = () => { }, aoVer = () => { } } = {}) {
     const tem = new Set(N.segs.map(s => s.k)), ordem = ['awake', 'restless', 'rem', 'light', 'deep', 'asleep'];
     pistas = N.segs.some(s => s.k === 'rem' || s.k === 'light' || s.k === 'deep') ? ordem.filter(k => k !== 'restless' && k !== 'asleep' || tem.has(k)) : ordem.filter(k => tem.has(k));
     let lo = Infinity, hi = -Infinity;
-    const i0 = Math.max(0, Math.floor((N.ini - gr.a) / gr.passo)), i1 = Math.min(linhaFc.length - 1, Math.ceil((N.fim + 5 * MIN - gr.a) / gr.passo));
+    const i0 = Math.max(0, Math.floor((toda.a - gr.a) / gr.passo)), i1 = Math.min(linhaFc.length - 1, Math.ceil((toda.b - gr.a) / gr.passo));
     for (let i = i0; i <= i1; i++) { const v = linhaFc[i]; if (v < lo) lo = v; if (v > hi) hi = v; }
     if (!(hi >= lo)) { lo = 50; hi = 88; } if (hi - lo < 34) hi = lo + 34;
     esc = { fcA: Math.floor((lo - 2) / 5) * 5, fcB: Math.ceil((hi + 4) / 5) * 5, oxA: 90, oxB: 100 };
