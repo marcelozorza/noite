@@ -30,9 +30,17 @@ const diasComNoite = () => { const i = porDia(); return i.noites || (i.noites = 
 async function busca(a, b) {
   const k = (E.vivo ? 'g' : 'x' + (E.ox ? 1 : 0)) + '|' + a + '|' + b; if (leituras.has(k)) return leituras.get(k);
   const p = (async () => {
-    if (E.vivo) { const g = await arquivo.le(k); if (g && (b < g.quando - 36 * HORA || Date.now() - g.quando < 8 * MIN || !conexao.token())) return g.d; }
+    /* o que já está no aparelho aparece na hora, e a conferência com o Google corre por trás */
+    if (E.vivo) { const g = await arquivo.le(k); if (g) { if (b >= g.quando - 36 * HORA && Date.now() - g.quando >= 8 * MIN && conexao.token()) renova(k, a, b, g.d); return g.d; } }
     const d = await leitor.sinais(a, b); if (E.vivo) arquivo.poe(k, { quando: Date.now(), d }); return d;
   })(); leituras.set(k, p); p.catch(() => leituras.delete(k)); return p;
+}
+async function renova(k, a, b, antes) {
+  try {
+    const d = await leitor.sinais(a, b); arquivo.poe(k, { quando: Date.now(), d }); const fim = x => x.t.length + '|' + x.t[x.t.length - 1];
+    if (['fc', 'sp', 'vfc'].every(c => fim(d[c]) === fim(antes[c]))) return; leituras.set(k, Promise.resolve(d)); memoria.clear(); clearTimeout(E.refaz);
+    E.refaz = setTimeout(() => { if (E.aba === 'noite' && (!grafico || grafico.estado().cur === null)) pinta(); }, 400);
+  } catch (e) { if (e instanceof ErroLogin) venceu(); }
 }
 function monta(dia) {
   if (memoria.has(dia)) return memoria.get(dia);

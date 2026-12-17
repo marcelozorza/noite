@@ -4,7 +4,7 @@ process.env.TZ = 'America/Sao_Paulo'; const require = createRequire(import.meta.
 /* cópia sem o ID do cliente, para passar também pela tela que o pede */
 const copia = fs.mkdtempSync(path.join(os.tmpdir(), 'noite-')); fs.cpSync(new URL('../dist/pwa', import.meta.url).pathname, copia, { recursive: true }); fs.writeFileSync(path.join(copia, 'config.js'), "window.NOITE_CLIENTE = '';\n");
 const s = await serve(copia), { b, c, p, erros } = await abre(390, 844), ID = '123-abc.apps.googleusercontent.com';
-const ex = criaExemplo({ oxigenio: false }), pedidos = [], logins = []; let modo = 'ok', api = 'ok', nToken = 0; const validos = new Set();
+const ex = criaExemplo({ oxigenio: false }), pedidos = [], logins = []; let modo = 'ok', api = 'ok', nToken = 0, atraso = 0; const validos = new Set();
 await c.route('https://accounts.google.com/**', r => {
   const q = new URL(r.request().url()).searchParams; logins.push(Object.fromEntries(q)); const h = new URLSearchParams({ state: modo === 'estado' ? 'outro' : q.get('state') });
   if (modo === 'recusa') h.set('error', 'access_denied'); else if (modo === 'interacao' && q.get('prompt') === 'none') h.set('error', 'interaction_required');
@@ -15,6 +15,7 @@ await c.route('https://oauth2.googleapis.com/**', r => { pedidos.push(['REVOGA',
 await c.route('https://health.googleapis.com/**', async r => {
   const q = r.request(), cors = { 'access-control-allow-origin': '*', 'access-control-allow-headers': '*' }; pedidos.push([q.method(), q.url()]);
   const j = (status, corpo) => r.fulfill({ status, headers: { ...cors, 'content-type': 'application/json' }, body: JSON.stringify(corpo) });
+  if (atraso) await new Promise(f => setTimeout(f, atraso));
   if (api === 'nega' || !validos.has((q.headers().authorization || '').replace('Bearer ', ''))) return j(401, { error: { status: 'UNAUTHENTICATED' } });
   if (api === 'conta') return j(400, { error: { status: 'FAILED_PRECONDITION', details: [{ reason: 'ACCOUNT_NOT_LINKED' }] } }); if (api === 'desligada') return j(403, { error: { status: 'PERMISSION_DENIED', details: [{ reason: 'SERVICE_DISABLED' }] } });
   const x = await ex.buscar(q.url()); return j(200, await x.json());
@@ -31,6 +32,11 @@ await passo('conecta e mostra a noite real, sem faixa de exemplo', async () => {
 await passo('todas as chamadas são de leitura', async () => { assert.ok(pedidos.length > 5); assert.ok(pedidos.every(([m, u]) => m === 'GET' && u.startsWith('https://health.googleapis.com/v4/users/me/dataTypes/')), JSON.stringify(pedidos.find(([m]) => m !== 'GET'))); });
 await passo('cochilos e histórico com a conta ligada', async () => { await p.locator('[data-aba=cochilos]').click(); await p.waitForSelector('.cochilos'); assert.match(await h1(), /\d+ cochilos/); await p.locator('[data-aba=historico]').click(); await p.waitForSelector('.noites'); assert.match(await h1(), /% dos despertares/); await p.locator('[data-aba=ajustes]').click(); assert.match(await p.locator('#tela').innerText(), /Conectado ao Google Health/); });
 await passo('reabrir usa o que está guardado e poucas chamadas', async () => { pedidos.length = 0; await p.reload(); await pronto(); await p.waitForTimeout(800); assert.ok(pedidos.length <= 9, 'chamadas ' + pedidos.length); assert.match(await h1(), /Acordou 4 vezes/); });
+await passo('abre na hora com o que tem e atualiza por trás', async () => {
+  await p.evaluate(() => new Promise(ok => { const r = indexedDB.open('noite', 1); r.onsuccess = () => { const s = r.result.transaction('leituras', 'readwrite').objectStore('leituras'), c = s.openCursor(); c.onsuccess = () => { const x = c.result; if (!x) return ok(); if (x.value && x.value.quando) { const v = x.value; v.quando -= 3600e3; v.d.fc = { t: v.d.fc.t.slice(0, -300), v: v.d.fc.v.slice(0, -300) }; x.update(v); } x.continue(); }; }; }));
+  atraso = 1500; const t0 = Date.now(); await p.reload(); await p.waitForSelector('.tela'); const t1 = Date.now() - t0; assert.ok(t1 < 1400, 'abriu em ' + t1); atraso = 0; await p.waitForTimeout(3600);
+  const n = await p.evaluate(() => new Promise(ok => { const r = indexedDB.open('noite', 1); r.onsuccess = () => { const c = r.result.transaction('leituras').objectStore('leituras').openCursor(); let m = 1e9; c.onsuccess = () => { const x = c.result; if (!x) return ok(m); if (x.value && x.value.quando) m = Math.min(m, Date.now() - x.value.quando); x.continue(); }; }; })); assert.ok(n < 60000, 'mais nova há ' + n); assert.match(await h1(), /Acordou 4 vezes/);
+});
 await passo('autorização vencida renova sozinha', async () => { const n = logins.length; await vence(); await p.reload(); await p.waitForFunction(() => JSON.parse(localStorage['noite.token'] || '{"ate":0}').ate > Date.now()); await pronto(); assert.equal(logins.length, n + 1); assert.equal(logins.at(-1).prompt, 'none'); assert.equal((await topo()).trim(), ''); });
 await passo('se o Google pede a conta, mostra o botão e os dados guardados, sem laço', async () => { modo = 'interacao'; const n = logins.length; await vence(); await p.evaluate(() => localStorage.removeItem('noite.token')); await p.reload(); await p.waitForTimeout(500); await pronto(); await p.waitForTimeout(900); assert.equal(logins.length, n + 1); assert.match(await topo(), /Conectar de novo/); assert.match(await h1(), /Acordou 4 vezes/); });
 await passo('conectar de novo resolve', async () => { modo = 'ok'; await p.locator('[data-entra]').first().click(); await p.waitForFunction(() => !!localStorage['noite.token']); await pronto(); await p.waitForTimeout(500); assert.equal((await topo()).trim(), ''); });

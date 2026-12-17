@@ -62,7 +62,7 @@ addEventListener('activate', e => e.waitUntil(caches.keys().then(l => Promise.al
 addEventListener('fetch', e => {
   const u = new URL(e.request.url); if (e.request.method !== 'GET' || u.origin !== location.origin) return;
   const pagina = e.request.mode === 'navigate';
-  e.respondWith(fetch(e.request).then(r => { if (r.ok) { const copia = r.clone(); caches.open(CASCA).then(c => c.put(pagina ? './' : e.request, copia)); } return r; }).catch(() => caches.match(pagina ? './' : e.request, { ignoreSearch: true })));
+  e.respondWith((pagina ? fetch(u.href, { cache: 'no-cache' }) : fetch(e.request, { cache: 'no-cache' })).then(r => { if (r.ok) { const copia = r.clone(); caches.open(CASCA).then(c => c.put(pagina ? './' : e.request, copia)); } return r; }).catch(() => caches.match(pagina ? './' : e.request, { ignoreSearch: true })));
 });
 `);
 const sharp = require(process.env.SHARP || 'sharp');
