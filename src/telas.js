@@ -1,15 +1,5 @@
 /* Telas. O estado fica em E, cada tela é uma função que devolve HTML, e os cliques passam por um ouvinte só. */
 const $ = s => document.querySelector(s), esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
-const SEMANA = ['domingo', 'segunda', 'terça', 'quarta', 'quinta', 'sexta', 'sábado'], MES = ['janeiro', 'fevereiro', 'março', 'abril', 'maio', 'junho', 'julho', 'agosto', 'setembro', 'outubro', 'novembro', 'dezembro'];
-const dataDe = dia => { const [a, m, d] = dia.split('-').map(Number); return new Date(a, m - 1, d, 12); };
-const dataLonga = dia => { const d = dataDe(dia); return SEMANA[d.getDay()] + ', ' + d.getDate() + ' de ' + MES[d.getMonth()]; };
-const dataCurta = dia => { const d = dataDe(dia); return SEMANA[d.getDay()].slice(0, 3) + ' ' + d.getDate(); };
-const maiuscula = s => s[0].toUpperCase() + s.slice(1);
-const duracao = ms => { const m = Math.round(ms / MIN); return m < 60 ? m + ' min' : Math.floor(m / 60) + 'h' + (m % 60 ? dois(m % 60) : ''); };
-const sinal = v => (Math.round(v) >= 0 ? '+' : '−') + Math.abs(Math.round(v));
-const plural = (n, um, varios) => n + ' ' + (n === 1 ? um : varios);
-const DE_ONDE = { rem: 'Saindo do REM', light: 'Saindo do sono leve', deep: 'Saindo do sono profundo' };
-const NOME = { rem: 'REM', light: 'Leve', deep: 'Profundo', awake: 'Acordado', restless: 'Inquieto', asleep: 'Dormindo' };
 const cor = k => `<i class="cor" style="background:${COR[k]}"></i>`;
 const bolaN = e => e.n ? `<span class="num${e.pico ? ' pico' : ''}">${e.n}</span>` : '<span class="num curto" aria-hidden="true"></span>';
 
@@ -76,33 +66,7 @@ function avisos(N) {
   if (g.length) { const p = g.reduce((a, b) => b.n > a.n ? b : a); l.push({ t: g.length === 1 ? `ondas nos batimentos às ${relogio(p.a)}` : `${g.length} trechos de ondas nos batimentos, o maior às ${relogio(p.a)}`, a: p.a, b: p.b }); } return l;
 }
 const htmlAvisos = N => { const l = avisos(N); return l.length ? `<p class="conferir">Para conferir na respiração: ${l.map(x => `<button type="button" class="elo" data-trecho="${x.a}|${x.b}|${x.em || ''}">${x.t}</button>`).join(' e ')}.</p>` : ''; };
-function fraseOrigem(e, cochilo) {
-  const p = []; if (DE_ONDE[e.de]) p.push(DE_ONDE[e.de]);
-  if (e.tipo === 'final') p.push(cochilo ? 'fim do cochilo' : 'despertar final'); else if (e.tipo === 'curto') p.push('despertar curto'); else if (e.dur) p.push((e.tipo === 'entre' ? 'ficou ' : '') + duracao(e.dur) + ' acordado');
-  return maiuscula(p.join(', '));
-}
-const tempoCurto = s => { s = Math.abs(s); return s < 100 ? Math.round(s / 5) * 5 + ' segundos' : plural(Math.round(s / 60), 'minuto', 'minutos'); };
-function frasePico(e) {
-  if (!e.fc.ok) return 'Faltou leitura de batimentos neste momento.'; const f = e.fc, de = `De ${inteiro(f.base)} para ${inteiro(f.pico)} bpm`;
-  let t = f.quando === 'depois' ? `${de}, mas a subida só veio cerca de ${tempoCurto(f.antes)} depois de acordar.` : f.quando === 'antes' ? `${de}. A subida começou cerca de ${tempoCurto(f.antes)} antes de acordar.` : f.quando === 'junto' ? `${de}. A subida começou no mesmo minuto em que você acordou.` : f.delta < 3 ? `Batimentos parados em ${inteiro(f.base)} bpm.` : `${de}.`;
-  if (e.pico) { if (f.alto !== null) t += f.alto < 1 ? ' Baixou em menos de 1 minuto.' : ` Ficou alto por ${plural(Math.round(f.alto), 'minuto', 'minutos')}.`; else if (f.visto >= 10) t += ` Continuou alto por pelo menos ${Math.round(f.visto)} minutos.`; }
-  if (e.queda && e.ox) t += ` A oxigenação caiu logo antes, até ${virgula(e.ox.v)}%.`; return t;
-}
 const rotuloPico = e => !e.fc.ok ? '' : e.pico ? `<span class="alto">${sinal(e.fc.delta)} bpm, pico</span>` : '<span class="fraco">sem pico</span>';
-function textoResumo(M) {
-  const { N, D, cochilos } = M, f = N.fases, l = [];
-  l.push(`Noite de ${dataLonga(M.dia)} de ${M.dia.slice(0, 4)}${E.vivo ? '' : ' (dados de exemplo)'}`);
-  l.push(`Sono: ${duracao(N.dormido)} em ${plural(D.blocos.length, 'bloco', 'blocos')} (${D.blocos.map(b => relogio(b.a) + ' a ' + relogio(b.b)).join(', ')})`);
-  l.push('Fases: ' + ['deep', 'rem', 'light', 'asleep', 'awake'].filter(k => f[k]).map(k => NOME[k].toLowerCase().replace('rem', 'REM') + ' ' + duracao(f[k])).join(', '));
-  l.push(`Despertares: ${N.eventos.length}, com pico de ${E.limites.pico} bpm ou mais: ${N.comPico}`);
-  for (const e of N.eventos) l.push(`${e.n}) ${relogio(e.t)}. ${fraseOrigem(e)}. ${frasePico(e)}`);
-  if (N.curtos.length) l.push(`Despertares curtos com pico: ${N.curtos.length} (${N.curtos.map(e => `${relogio(e.t)} ${sinal(e.fc.delta)} bpm`).join(', ')})`);
-  if (N.ox) l.push(`Oxigenação: média ${virgula(N.ox.media)}%, mínima ${virgula(N.ox.min)}% às ${relogio(N.ox.minEm)}, ${plural(N.ox.quedas.length, 'queda', 'quedas')} de ${E.limites.queda} pontos ou mais (${virgula(N.ox.porHora)} por hora)`); else { const o = (diarios && diarios.oxDia || {})[M.dia]; l.push(o ? `Oxigenação do dia: média ${virgula(o.media)}%${o.min && o.max ? `, faixa de ${inteiro(o.min)}% a ${inteiro(o.max)}%` : ''}` : 'Oxigenação: sem leitura'); }
-  if (N.ondas.porHora !== null) l.push(`Ondas repetidas nos batimentos: ${N.ondas.total} (${virgula(N.ondas.porHora)} por hora)${N.ondas.grupos.length ? ', ' + N.ondas.grupos.map(g => relogio(g.a) + ' a ' + relogio(g.b)).join(', ') : ''}`);
-  if (N.fcMedia) l.push(`Batimentos dormindo: média ${inteiro(N.fcMedia)}, menor ${inteiro(N.fcMenor.v)} às ${relogio(N.fcMenor.t)}`);
-  for (const c of cochilos) { const e = c.N.eventos[c.N.eventos.length - 1]; l.push(`Cochilo: ${relogio(c.s.a)} a ${relogio(c.s.b)}, ${duracao(c.s.b - c.s.a)}${e.fc.ok ? (e.pico ? `, ${sinal(e.fc.delta)} bpm ao acordar` : ', acordou sem pico') : ''}`); } return l.join('\n');
-}
-
 /* ---------- peças ---------- */
 function linhaDespertar(e, dados, N, faixaY, cochilo) {
   return `<li><button type="button" class="despertar" data-foca="${e.id}">${bolaN(e)}<span><span class="hora"><b>${relogio(e.t)}</b>${rotuloPico(e)}</span><span class="de">${fraseOrigem(e, cochilo)}</span></span>${e.fc.ok ? recorte(dados.fc, e.t, { ...faixaY, l: 112, a: 46, cor: e.pico ? COR.pico : COR.tinta2, fases: N.segs, base: e.fc.base }) : '<span></span>'}<span class="nota">${frasePico(e)}</span></button></li>`;
@@ -169,12 +133,12 @@ const TELAS = {
   async noite(vale) {
     if (!E.dia) return vazio('Nenhuma noite recebida', E.vivo ? 'O Google ainda não devolveu sono desta conta. Abra o Google Health, espere a pulseira sincronizar e volte aqui.' : '');
     $('#tela').innerHTML = navegador() + '<div class="espera">Lendo fases e batimentos</div>'; const M = await monta(E.dia); if (!vale()) return null;
-    if (!M.N) return { html: navegador() + `<div class="cabeca"><h1>Só cochilo neste dia</h1><p>Não há noite registrada. ${M.cochilos.length ? 'A análise do cochilo está na aba Cochilos.' : ''}</p></div>` };
+    if (!M.N) return { html: navegador() + `<div class="cabeca"><h1>Só cochilo neste dia</h1><p>Não há noite registrada. ${M.cochilos.length ? 'A análise do cochilo está na aba Cochilos.' : ''}</p></div><div class="leva"><button type="button" class="botao" data-exportar="1">Exportar para o Claude</button></div>` };
     const N = M.N, y = faixaDe([M]), u = M.dados.fc.t, ult = u.length ? u[u.length - 1] : 0;
     return {
-      html: navegador() + `<div class="cabeca"><h1>${manchete(N)}</h1><p>${resumo(M)}</p>${htmlAvisos(N)}</div>${htmlGrafico('noite', N, `Linha do tempo da noite, das ${relogio(N.ini)} às ${relogio(N.fim)}, com fases do sono e batimentos. ${manchete(N)}. Os números estão na tabela abaixo.`)}
+      html: navegador() + `<div class="cabeca"><h1>${manchete(N)}</h1><p>${resumo(M)}</p>${htmlAvisos(N)}</div>${htmlGrafico('noite', N, `Linha do tempo da noite, das ${relogio(N.ini)} às ${relogio(N.fim)}, com fases do sono e batimentos. ${manchete(N)}. Os números estão na tabela abaixo.`)}<div class="leva"><button type="button" class="botao" data-exportar="1">Exportar para o Claude</button></div>
       <div class="colunas duas"><div class="coluna"><section><h2>Como você acordou</h2><ol class="despertares">${N.eventos.map(e => linhaDespertar(e, M.dados, N, y)).join('')}</ol>${N.curtos.length ? `<details class="curtos"><summary>${plural(N.curtos.length, 'despertar curto', 'despertares curtos')} com pico</summary><div><p class="pq fraco">Até 3 minutos acordado, do tipo que costuma não ficar na memória. No gráfico, são os pontos sem número.</p><ol class="despertares">${N.curtos.map(e => linhaDespertar(e, M.dados, N, y)).join('')}</ol></div></details>` : ''}<p class="pq fraco">Cada desenho mostra 10 minutos antes e 10 depois, todos na mesma escala. Conta como pico a subida de ${E.limites.pico} bpm ou mais que começa antes de acordar ou no mesmo minuto. A que vem depois costuma ser movimento, como levantar da cama.</p></section>${M.cochilos.length ? `<section><h2>Cochilo do dia</h2><ol class="despertares">${M.cochilos.map(c => { const e = c.N.eventos[c.N.eventos.length - 1]; return `<li><button type="button" class="despertar sem-num" data-ir-cochilo="${esc(c.s.id)}"><span><span class="hora"><b>${relogio(c.s.a)}</b>${rotuloPico(e)}</span><span class="de">${duracao(c.s.b - c.s.a)}, até ${relogio(c.s.b)}</span></span>${e.fc.ok ? recorte(c.dados.fc, e.t, { ...y, l: 112, a: 46, cor: e.pico ? COR.pico : COR.tinta2, fases: c.N.segs, base: e.fc.base }) : '<span></span>'}</button></li>`; }).join('')}</ol></section>` : ''}</div>
-      <div class="coluna">${htmlRespiracao(N, E.dia)}${htmlFases(N, M.D)}${htmlOutros(N, E.dia)}<section>${htmlTabela(N)}</section><section class="pilha"><div class="acoes"><button type="button" class="botao" data-copia>Copiar resumo</button></div>${E.vivo && ult ? `<p class="pq fraco">Última leitura recebida nesta noite: ${relogio(ult)}. A pulseira só envia dados quando o app Google Health sincroniza.</p>` : ''}</section></div></div>`,
+      <div class="coluna">${htmlRespiracao(N, E.dia)}${htmlFases(N, M.D)}${htmlOutros(N, E.dia)}<section>${htmlTabela(N)}</section>${E.vivo && ult ? '<section class="pilha">' : ''}${E.vivo && ult ? `<p class="pq fraco">Última leitura recebida nesta noite: ${relogio(ult)}. A pulseira só envia dados quando o app Google Health sincroniza.</p></section>` : ''}</div></div>`,
       depois() { grafico = ligaGrafico('noite', N, M.dados); }
     };
   },
@@ -201,7 +165,7 @@ const TELAS = {
     const frase = `${periodo}${l.length > 1 ? `, ${plural(Ms.length, 'noite', 'noites')}` : ''}.` + (ev.length ? ` ${pc.length === 1 ? 'Um' : pc.length || 'Nenhum'} de ${plural(ev.length, 'despertar', 'despertares')} com pico${lidas < Ms.length ? `, nas ${lidas > 1 ? lidas + ' noites que têm' : 'uma noite que tem'} leitura de batimentos` : ''}.` + (antes ? ` Em ${antes === 1 ? 'um' : antes} deles, o coração começou a subir antes de você acordar.` : '') : ' Sem leitura de batimentos neste período.') + (ev.length >= 5 ? ` Sono médio de ${medio}.` : '');
     const marcaE = e => e.fc.ok ? (e.pico ? '' : 'sem') : 'nd', temNd = todos.some(e => !e.fc.ok), legendaF = ['deep', 'rem', 'light', 'asleep', 'awake'].filter(k => Ms.some(M => M.N.fases[k] > 0));
     return {
-      html: `<div class="topo-aba"><h1>${titulo}</h1><p>${frase}</p>${tudo.length > 14 ? `<div class="acoes"><button type="button" class="botao" data-recuo="14" ${fim - 14 > 0 ? '' : 'disabled'}>Mais antigas</button><button type="button" class="botao" data-recuo="-14" ${E.recuo > 0 ? '' : 'disabled'}>Mais recentes</button></div>` : ''}</div>
+      html: `<div class="topo-aba"><h1>${titulo}</h1><p>${frase}</p><div class="acoes"><button type="button" class="botao" data-exportar="14">Exportar para o Claude</button></div>${tudo.length > 14 ? `<div class="acoes"><button type="button" class="botao" data-recuo="14" ${fim - 14 > 0 ? '' : 'disabled'}>Mais antigas</button><button type="button" class="botao" data-recuo="-14" ${E.recuo > 0 ? '' : 'disabled'}>Mais recentes</button></div>` : ''}</div>
       <div class="colunas"><section class="pilha"><h2>Noites lado a lado</h2><div><div class="eixo-horas" aria-hidden="true">${marcas.map(h => `<span style="left:${P(h)}">${((h % 24) + 24) % 24}h</span>`).join('')}</div><ul class="noites">${[...Ms].reverse().map(M => `<li><button type="button" data-dia="${M.dia}" aria-label="${dataLonga(M.dia)}, ${duracao(M.N.dormido)}, ${plural(M.N.eventos.length, 'despertar', 'despertares')}, ${M.N.comPico} com pico"><span class="dia">${dataCurta(M.dia)}</span><span class="pista">${M.N.segs.filter(x => !x.vao).map(x => `<i style="left:${P(rel(M, x.a))};width:calc(${((x.b - x.a) / HORA / (h1 - h0) * 100).toFixed(2)}% + .6px);background:${COR[x.k]}"></i>`).join('')}${M.N.eventos.map(e => `<u class="${marcaE(e)}" style="left:${P(rel(M, e.t))}"></u>`).join('')}</span><span class="total">${duracao(M.N.dormido)}</span></button></li>`).join('')}</ul></div><div class="legenda">${ev.length ? '<span><i class="bola"></i>Acordou com pico</span><span><i class="bola sem"></i>Acordou sem pico</span>' : ''}${temNd ? '<span><i class="bola nd"></i>Acordou, sem leitura de batimentos</span>' : ''}${legendaF.map(k => `<span>${cor(k)}${k === 'asleep' ? 'Dormindo, sem fase' : NOME[k]}</span>`).join('')}</div></section></div>
       <div class="colunas duas"><div class="coluna"><section class="pilha"><h2>De que fase você acorda</h2><ul class="barras">${porFase.map(x => `<li><span>${x.k === 'asleep' ? 'Sem fase' : NOME[x.k]}</span><span class="trilho" style="position:relative"><i style="position:absolute;width:${(x.t / mt * 100).toFixed(1)}%;border:1.5px solid ${COR.tinta2};border-left:0"></i><i style="position:absolute;width:${(x.p / mt * 100).toFixed(1)}%;background:${COR.pico};${x.p ? '' : 'display:none'}"></i></span><span class="valor">${ev.length ? `${x.p} de ${x.t}` : x.t}</span></li>`).join('')}</ul><p class="pq fraco">${ev.length ? 'A barra cheia são os despertares com pico, e o contorno é o total daquela fase.' : 'Sem batimentos neste período, o gráfico mostra só a contagem.'}</p></section></div><div class="coluna"><section class="pilha"><h2>A que horas você acorda</h2>${colunasHora(conta)}<p class="pq fraco">Despertares por hora do relógio, com a mesma legenda.${curtos ? ` Fora da conta, ${plural(curtos, 'despertar curto', 'despertares curtos')} com pico.` : ''}</p></section></div></div>
       <div class="colunas duas">${on.length > 1 ? `<div class="coluna"><section class="pilha"><h2>Ondas nos batimentos, por hora de sono</h2>${colunasNoite(on.map(M => ({ dia: M.dia, v: M.N.ondas.porHora })))}<p class="pq fraco">Experimental. Serve para achar noites fora do seu padrão e conferir o trecho no gráfico.</p></section></div>` : ''}${comOx.length > 1 ? `<div class="coluna"><section class="pilha"><h2>Quedas de oxigenação, por hora de sono</h2>${colunasNoite(comOx.map(M => ({ dia: M.dia, v: M.N.ox.porHora })))}<p class="pq fraco">Quedas de ${E.limites.queda} pontos ou mais.</p></section></div>` : ''}${oxd.length > 1 ? `<div class="coluna"><section class="pilha"><h2>Oxigenação por dia</h2>${faixasOx(oxd)}<p class="pq fraco">A barra é a faixa que o Google Health informa para o dia, e o ponto é a média.</p></section></div>` : ''}</div>`
@@ -269,8 +233,29 @@ async function pinta({ inicio = false } = {}) {
   catch (e) { if (!vale()) return; if (e instanceof ErroLogin) return venceu(); console.error(e); $('#tela').innerHTML = `<div class="topo-aba"><h1>Não deu para abrir</h1><p>${esc(e instanceof ErroApi ? e.message : 'Houve um erro ao montar esta tela.')}</p><div class="acoes"><button type="button" class="botao" data-atualiza>Tentar de novo</button></div></div>`; }
 }
 function brinde(t) { document.querySelectorAll('.brinde').forEach(b => b.remove()); const p = document.createElement('p'); p.className = 'brinde'; p.textContent = t; document.body.append(p); $('#anuncio').textContent = t; setTimeout(() => p.remove(), 2600); }
-async function copia() {
-  const t = textoResumo(await monta(E.dia)); let ok = false; try { await navigator.clipboard.writeText(t); ok = true; } catch { const a = document.createElement('textarea'); a.value = t; a.style.cssText = 'position:fixed;top:0;left:0;opacity:0'; document.body.append(a); a.select(); try { ok = document.execCommand('copy'); } catch { } a.remove(); } brinde(ok ? 'Resumo copiado' : 'O navegador não deixou copiar');
+/* ---------- exportar ---------- */
+const PERIODOS = [[1, 'Este dia'], [7, '7 dias'], [14, '14 dias'], [0, 'Tudo']];
+function abreExportar(n) {
+  const total = dias().length, op = PERIODOS.filter(([q], i) => q === 1 || (q === 0 ? total > 14 : total > (PERIODOS[i - 1][0] || 0))); if (!op.some(([q]) => q === n)) n = op.length > 1 && n !== 1 ? op[op.length - 1][0] : 1;
+  $('#e-periodo').hidden = op.length < 2; $('#e-periodo').innerHTML = op.map(([q, t]) => `<button type="button" data-periodo="${q}" aria-pressed="${q === n}">${t}</button>`).join(''); const dlg = $('#exportar'); if (!dlg.open) dlg.showModal(); preparaExportar(n);
+}
+/* O texto fica pronto antes do toque: copiar e compartilhar só funcionam no instante do toque. */
+async function preparaExportar(n) {
+  const vez = E.vezExp = (E.vezExp || 0) + 1, bts = document.querySelectorAll('#exportar [data-exporta]'), est = $('#e-estado'); E.exporta = null; bts.forEach(b => { b.disabled = true; }); document.querySelectorAll('#e-periodo button').forEach(b => b.setAttribute('aria-pressed', String(Number(b.dataset.periodo) === n)));
+  const l = n === 1 ? [E.dia] : n ? dias().slice(-n) : dias(); est.textContent = 'Preparando o texto';
+  try {
+    const Ms = await varios(l, q => { if (vez === E.vezExp && l.length > 3) est.textContent = `Lendo ${q} de ${l.length} dias`; }); if (vez !== E.vezExp) return;
+    const texto = textoExporta(Ms, { limites: E.limites, diarios, exemplo: !E.vivo }); let arq = null; try { arq = new File([texto], nomeExporta(Ms), { type: 'text/plain' }); } catch { }
+    E.exporta = { texto, arq }; bts.forEach(b => { b.disabled = false; }); const pode = !DEMO && arq && navigator.canShare && navigator.canShare({ files: [arq] }); $('[data-exporta=partilha]').hidden = !pode; $('[data-exporta=arquivo]').hidden = DEMO;
+    est.textContent = `${l.length === 1 ? maiuscula(dataLonga(l[0])) : `${l.length} dias, até ${dataLonga(l[l.length - 1])}`}. ${Math.max(1, Math.round(texto.length / 1000))} mil caracteres.`;
+  } catch (e) { if (vez !== E.vezExp) return; if (e instanceof ErroLogin) { $('#exportar').close(); return venceu(); } est.textContent = 'Não deu para ler esses dias agora. Confira a internet e tente de novo.'; }
+}
+async function exporta(modo) {
+  const x = E.exporta; if (!x) return; const fim = t => { $('#exportar').close(); brinde(t); };
+  if (modo === 'partilha') { try { await navigator.share({ files: [x.arq], title: x.arq.name }); $('#exportar').close(); } catch (e) { if (e.name !== 'AbortError') $('#e-estado').textContent = 'O celular não deixou compartilhar. Use copiar ou salvar.'; } return; }
+  if (modo === 'arquivo') { const a = document.createElement('a'); a.href = URL.createObjectURL(x.arq); a.download = x.arq.name; document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 30000); return fim('Arquivo salvo em Downloads'); }
+  let ok = false; try { await navigator.clipboard.writeText(x.texto); ok = true; } catch { const a = document.createElement('textarea'); a.value = x.texto; a.style.cssText = 'position:fixed;top:0;left:0;opacity:0'; $('#exportar').append(a); a.select(); try { ok = document.execCommand('copy'); } catch { } a.remove(); }
+  if (ok) fim('Copiado. Agora é colar na conversa'); else $('#e-estado').textContent = 'O navegador não deixou copiar. Use salvar arquivo.';
 }
 function usaExemplo() { const ex = criaExemplo({ oxigenio: E.ox }); leitor = criaLeitor({ buscar: ex.buscar }); E.vivo = false; return leitor; }
 async function carregaExemplo() {
@@ -303,7 +288,7 @@ document.addEventListener('click', async ev => {
   if (d.abreCochilo) return abreCochilo(Number(d.abreCochilo)); if (d.irCochilo) return aba('cochilos', { abrirCochilo: d.irCochilo }); if (d.ponto) { const i = E.listaCochilos.findIndex(c => c.s.id === d.ponto), cx = $('#c-' + i + ' .aberto'); if (cx.hidden) abreCochilo(i, true); else $('#c-' + i).scrollIntoView({ block: 'start' }); return; }
   if (d.classe) { const [id, c] = d.classe.split('|'); E.ajustes = { ...E.ajustes, [id]: c }; cofre.poe('ajustes', E.ajustes); limpaCalculo(); brinde(c === 'cochilo' ? 'Passou para cochilo' : 'Passou para a noite'); return pinta(); }
   if (d.limite) { const [n, v] = d.limite.split('|'); E.limites = { ...E.limites, [n]: Number(v) }; cofre.poe('limites', E.limites); limpaCalculo(); return pinta(); }
-  if (d.ox) { E.ox = d.ox === '1'; await carregaExemplo(); return pinta(); } if ('copia' in d) return copia(); if (d.recuo) { E.recuo += Number(d.recuo); return pinta({ inicio: true }); } if ('maisCochilos' in d) { E.limCochilos += 20; return pinta(); } if ('entra' in d) return conecta(); if ('atualiza' in d) { b.disabled = true; E.erro = null; await atualiza(); b.disabled = false; return; }
+  if (d.ox) { E.ox = d.ox === '1'; await carregaExemplo(); return pinta(); } if (d.exportar) return abreExportar(Number(d.exportar)); if (d.periodo) return preparaExportar(Number(d.periodo)); if (d.exporta) return exporta(d.exporta); if ('fechaExportar' in d) return $('#exportar').close(); if (d.recuo) { E.recuo += Number(d.recuo); return pinta({ inicio: true }); } if ('maisCochilos' in d) { E.limCochilos += 20; return pinta(); } if ('entra' in d) return conecta(); if ('atualiza' in d) { b.disabled = true; E.erro = null; await atualiza(); b.disabled = false; return; }
   if ('novoCochilo' in d) { const h = new Date(), f = $('#f-cochilo'); f.reset(); $('#c-dia').value = diaLocal(h); $('#c-dia').max = diaLocal(h); $('#c-erro').hidden = true; return $('#novo-cochilo').showModal(); } if ('fecha' in d) return $('#novo-cochilo').close();
   if (d.tiraCochilo) { E.manuais = E.manuais.filter(m => m.id !== d.tiraCochilo); cofre.poe('manuais', E.manuais); limpaCalculo(); brinde('Cochilo removido'); return pinta(); }
   if ('sai' in d) { await conexao.sai(); await carregaExemplo(); return pinta({ inicio: true }); }

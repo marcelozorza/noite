@@ -2,14 +2,14 @@
 
 App de sono para uso pessoal. Lê a conta Google Health (pulseira Fitbit Air) e mostra fases do sono, batimentos e oxigenação na mesma linha do tempo, com análise de cada despertar e dos cochilos.
 
-- `src/`: código. `analise.js` tem os cálculos, sem dependência de tela.
+- `src/`: código. `analise.js` tem os cálculos e `texto.js` as frases e a exportação, os dois sem dependência de tela.
 - `docs/`: versão pronta, servida pelo GitHub Pages.
 - `config.js`: ID do cliente OAuth. Não é senha. O Google só aceita o ID vindo do endereço cadastrado.
 
 ## Montar e testar
 
     npm install --no-save sharp
-    node --test teste/analise.test.js
+    node --test teste/analise.test.js teste/exporta.test.js
     node construir.mjs && rm -rf docs && cp -r dist/pwa docs
 
 ## Privacidade

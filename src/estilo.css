@@ -107,6 +107,9 @@ th { font-weight: 640; color: var(--tinta2); }
 .texto { min-height: 44px; font-size: 15px; font-weight: 600; text-decoration: underline; text-decoration-color: var(--tinta2); text-underline-offset: 4px; }
 .acoes { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
 
+.leva { padding: 10px var(--lado) 0; }
+.opcoes { display: grid; gap: 10px; }
+[hidden] { display: none !important; }
 .topo-aba { padding: 24px var(--lado) 0; display: grid; gap: 10px; }
 .topo-aba p { color: var(--tinta2); max-width: 62ch; text-wrap: pretty; }
 .cochilos > li { border-top: 1px solid var(--linha); }

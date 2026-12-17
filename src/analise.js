@@ -447,7 +447,7 @@ function fcAoDormir(fc, t) {
 }
 
 if (typeof module !== 'undefined') module.exports = {
-  espaco, SEG, MIN, HORA, FASES, PADRAO, dois, diaLocal, inicioDoDia, somaDias, horaDecimal, mediana, quantil, indice, serie, VAZIA, grade, suaviza,
+  DORMINDO, espaco, SEG, MIN, HORA, FASES, PADRAO, dois, diaLocal, inicioDoDia, somaDias, horaDecimal, mediana, quantil, indice, serie, VAZIA, grade, suaviza,
   lerSessao, junta, semRepetidas, cola, acordouComPico, diaDaSessao, separaDia, linha, faseEm, somaFases, despertares, medeSubida, medeOxigenio, ondas, ondasNoTrecho,
   analisa, fcAoDormir
 };

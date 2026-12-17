@@ -18,4 +18,14 @@
     <div class="acoes"><button class="botao forte" type="submit">Adicionar</button><button class="botao" type="button" data-fecha>Cancelar</button></div>
   </form>
 </dialog>
+<dialog id="exportar" aria-labelledby="t-exportar">
+  <div class="pilha">
+    <h2 id="t-exportar">Exportar para o Claude</h2>
+    <p class="fraco pq">O sono em texto, com despertares, fases, batimentos e cochilos, para colar ou anexar na conversa que você quiser.</p>
+    <div class="troca" role="group" aria-label="Período" id="e-periodo"></div>
+    <p class="pq" id="e-estado" role="status"></p>
+    <div class="opcoes"><button type="button" class="botao forte" data-exporta="copia">Copiar texto</button><button type="button" class="botao" data-exporta="partilha" hidden>Compartilhar</button><button type="button" class="botao" data-exporta="arquivo">Salvar arquivo</button></div>
+    <button type="button" class="texto" data-fecha-exportar>Fechar</button>
+  </div>
+</dialog>
 <p class="so-leitor" id="anuncio" aria-live="polite"></p>

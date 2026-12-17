@@ -5,9 +5,6 @@ const COR = {
 };
 const CURTO = { awake: 'Acord.', restless: 'Inquieto', rem: 'REM', light: 'Leve', deep: 'Prof.', asleep: 'Sono' };
 const semMovimento = () => typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
-const relogio = (t, seg) => { const d = new Date(t); return dois(d.getHours()) + ':' + dois(d.getMinutes()) + (seg ? ':' + dois(d.getSeconds()) : ''); };
-const inteiro = v => Math.round(v);
-const virgula = (v, casas = 1) => v.toFixed(casas).replace('.', ',').replace('-', '−');
 
 function criaGrafico(tela, { aoLer = () => { }, aoVer = () => { } } = {}) {
   const cx = tela.getContext('2d'), CALHA = 52, ALT = { topo: 34, fc: 190, vao: 14, ox: 84, pista: 21, eixo: 28 };
