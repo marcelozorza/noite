@@ -312,6 +312,7 @@ document.addEventListener('click', async ev => {
 document.addEventListener('submit', ev => { if (ev.target.matches('[data-form-entra]')) ev.preventDefault(); });
 /* Calendário: abre ao tocar na data e vai ao dia com registro mais próximo, para trás. */
 document.addEventListener('click', ev => { const i = ev.target.closest('.data') && $('[data-calendario]'); if (i) try { i.showPicker(); } catch { } });
+document.addEventListener('change', ev => { if (ev.target.id !== 'email') return; const v = ev.target.value.trim(); if (v) cofre.poe('email', v); else cofre.tira('email'); brinde(v ? 'E-mail salvo' : 'E-mail removido'); });
 document.addEventListener('change', ev => { if (!ev.target.matches('[data-calendario]') || !ev.target.value) return; const v = ev.target.value, l = dias(), ate = l.filter(d => d <= v); aba('noite', { dia: ate[ate.length - 1] || l[0] }); });
 $('#f-cochilo').addEventListener('submit', ev => {
   ev.preventDefault(); const dia = $('#c-dia').value, h = x => { const [p, q] = $(x).value.split(':').map(Number); return inicioDoDia(dia) + p * HORA + q * MIN; }, a = h('#c-de'); let b = h('#c-ate'); if (b <= a) b += 24 * HORA; const er = t => { $('#c-erro').textContent = t; $('#c-erro').hidden = false; };

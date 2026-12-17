@@ -1,5 +1,5 @@
 /* Guarda a casca do app para abrir sem internet. Não toca nas chamadas ao Google. */
-const CASCA = 'noite-82abaa915c', ARQUIVOS = ['./', 'config.js', 'manifest.webmanifest', 'icones/192.png', 'icones/512.png'];
+const CASCA = 'noite-57794cf8e8', ARQUIVOS = ['./', 'config.js', 'manifest.webmanifest', 'icones/192.png', 'icones/512.png'];
 addEventListener('install', e => e.waitUntil(caches.open(CASCA).then(c => c.addAll(ARQUIVOS.map(u => new Request(u, { cache: 'reload' })))).then(() => skipWaiting())));
 addEventListener('activate', e => e.waitUntil(caches.keys().then(l => Promise.all(l.filter(k => k.startsWith('noite-') && k !== CASCA).map(k => caches.delete(k)))).then(() => clients.claim())));
 addEventListener('fetch', e => {

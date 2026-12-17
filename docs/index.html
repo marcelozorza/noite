@@ -8,7 +8,7 @@
 <meta name="theme-color" content="#ffffff">
 <meta name="robots" content="noindex">
 <meta name="referrer" content="no-referrer">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'sha256-6AoK1DohhOC7SmbJAwRAp5HrK/gcT6c7rqh+H4wG4Ic='; style-src 'unsafe-inline'; font-src data:; img-src 'self' data:; connect-src 'self' https://health.googleapis.com https://oauth2.googleapis.com; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'sha256-Lndpk4Muv8GTc4oqf+Wp2YQk3sk/jls1YQgAul5zKNU='; style-src 'unsafe-inline'; font-src data:; img-src 'self' data:; connect-src 'self' https://health.googleapis.com https://oauth2.googleapis.com; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icones/192.png">
 <link rel="apple-touch-icon" href="icones/192.png">
@@ -1510,6 +1510,7 @@ document.addEventListener('click', async ev => {
 document.addEventListener('submit', ev => { if (ev.target.matches('[data-form-entra]')) ev.preventDefault(); });
 /* Calendário: abre ao tocar na data e vai ao dia com registro mais próximo, para trás. */
 document.addEventListener('click', ev => { const i = ev.target.closest('.data') && $('[data-calendario]'); if (i) try { i.showPicker(); } catch { } });
+document.addEventListener('change', ev => { if (ev.target.id !== 'email') return; const v = ev.target.value.trim(); if (v) cofre.poe('email', v); else cofre.tira('email'); brinde(v ? 'E-mail salvo' : 'E-mail removido'); });
 document.addEventListener('change', ev => { if (!ev.target.matches('[data-calendario]') || !ev.target.value) return; const v = ev.target.value, l = dias(), ate = l.filter(d => d <= v); aba('noite', { dia: ate[ate.length - 1] || l[0] }); });
 $('#f-cochilo').addEventListener('submit', ev => {
   ev.preventDefault(); const dia = $('#c-dia').value, h = x => { const [p, q] = $(x).value.split(':').map(Number); return inicioDoDia(dia) + p * HORA + q * MIN; }, a = h('#c-de'); let b = h('#c-ate'); if (b <= a) b += 24 * HORA; const er = t => { $('#c-erro').textContent = t; $('#c-erro').hidden = false; };
