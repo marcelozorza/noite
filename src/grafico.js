@@ -156,7 +156,7 @@ function criaGrafico(tela, { aoLer = () => { }, aoVer = () => { } } = {}) {
     for (const e of [...N.eventos, ...N.curtos]) {
       if (!e.fc.ok) continue; const x = X(e.fc.picoEm), y = YF(e.fc.pico); if (x < 0 || x > W) continue;
       if (perto && sel === e.id) {
-        const a = X(Math.max(e.iniBloco, e.t - 12 * MIN)), b = X(e.t - 2 * MIN), yb = YF(e.fc.base);
+        const a = X(Math.max(e.iniBloco, e.t - 11 * MIN)), b = X(e.t - MIN), yb = YF(e.fc.base);
         cx.strokeStyle = COR.tinta; cx.setLineDash([4, 4]); cx.lineWidth = 1.5; cx.beginPath(); cx.moveTo(Math.max(0, a), yb); cx.lineTo(b, yb); cx.stroke(); cx.setLineDash([]);
         let fundo = yb; for (let i = Math.max(0, Math.round((T(Math.max(4, a)) - gr.a) / gr.passo)); i < linhaFc.length && X(gr.a + i * gr.passo) < Math.max(4, a) + 66; i++) if (linhaFc[i] === linhaFc[i]) fundo = Math.max(fundo, YF(linhaFc[i]));
         etiqueta('antes ' + inteiro(e.fc.base), Math.max(4, a) + 4, Math.min(f.fcB - 12, fundo + 15), 'left', ocupados);

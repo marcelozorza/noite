@@ -126,6 +126,18 @@ function semRepetidas(sessoes) {
   }
   return fica.sort((x, y) => x.a - y.a);
 }
+/* Dois registros com até 5 minutos entre eles são o mesmo sono, partido pelo aparelho. */
+function cola(sessoes) {
+  const out = [];
+  for (const s of sessoes) {
+    const u = out[out.length - 1];
+    if (u && !u.manual && !s.manual && s.a - u.b >= 0 && s.a - u.b <= 5 * MIN) {
+      const vao = s.a > u.b ? [{ k: 'awake', a: u.b, b: s.a }] : [];
+      out[out.length - 1] = { ...u, b: s.b, segs: junta([...u.segs, ...vao, ...s.segs]), curtos: [...u.curtos, ...s.curtos], temFases: u.temFases || s.temFases };
+    } else out.push(s);
+  }
+  return out;
+}
 /* A noite pertence ao dia em que se acorda. Quem dorme depois das 20h já está na noite seguinte. */
 function diaDaSessao(s) {
   const di = diaLocal(s.a), df = diaLocal(s.b);
@@ -207,38 +219,36 @@ function origem(segs, t) {
   return { de: segs[i].k, deMin: (Math.min(segs[i].b, t) - segs[j].a) / MIN };
 }
 
-/* ---------- batimentos em torno de um despertar ---------- */
-function medeSubida(fc, t, iniBloco) {
-  const de = t - 20 * MIN, g = grade(fc, de, t + 65 * MIN), v = suaviza(g.v, 3), pos = x => Math.round((x - de) / g.passo);
+/* ---------- batimentos em torno de um despertar ----------
+   A pulseira marca as fases por minuto cheio. Subida que começa no mesmo minuto do despertar conta como junto com ele.
+   Subida que começa depois costuma ser movimento de quem já acordou, e não conta como pico ao acordar. */
+function medeSubida(fc, t, iniBloco, segs = [], limite = PADRAO.pico) {
+  const de = t - 45 * MIN, g = grade(fc, de, t + 65 * MIN), v = suaviza(g.v, 3), pos = x => Math.round((x - de) / g.passo), hora = i => de + i * g.passo;
   const trecho = (a, b) => Array.from(v.subarray(Math.max(0, pos(a)), Math.max(0, pos(b) + 1))).filter(Number.isFinite);
-  let base = trecho(Math.max(iniBloco, t - 12 * MIN), t - 2 * MIN);
-  if (base.length < 24) base = trecho(Math.max(iniBloco, t - 5 * MIN), t - 45 * SEG);
-  if (base.length < 12) return { ok: false };
-  const b0 = mediana(base);
-  let iPico = -1;
-  for (let i = pos(t - 3 * MIN); i <= pos(t + 3 * MIN) && i < v.length; i++) if (v[i] === v[i] && (iPico < 0 || v[i] > v[iPico])) iPico = i;
-  if (iPico < 0 || trecho(t - MIN, t + 2 * MIN).length < 12) return { ok: false };
-  const pico = v[iPico], delta = pico - b0, r = { ok: true, base: b0, pico, delta, picoEm: de + iPico * g.passo, antes: null, alto: null, visto: 0 };
-  if (delta >= 6) {
-    let i = iPico;
-    while (i > 0 && !(v[i] < b0 + 0.3 * delta)) i--;
-    r.antes = (t - (de + i * g.passo)) / SEG;
-  }
+  const maior = (a, b) => { let m = -1; for (let i = Math.max(0, a); i <= b && i < v.length; i++) if (v[i] === v[i] && (m < 0 || v[i] > v[m])) m = i; return m; };
+  /* base: mediana dos últimos 10 minutos dormindo, sem contar o minuto final */
+  let base = [];
+  for (let i = pos(t - MIN); i >= pos(Math.max(iniBloco, t - 40 * MIN)) && base.length < 120; i--) { const f = faseEm(segs, hora(i)); if (v[i] === v[i] && !(f && f.k === 'awake')) base.push(v[i]); }
+  if (base.length < 24) base = trecho(Math.max(iniBloco, t - 10 * MIN), t - 30 * SEG);
+  if (base.length < 12 || trecho(t - MIN, t + 2 * MIN).length < 12) return { ok: false };
+  const b0 = mediana(base), perto = maior(pos(t - 2 * MIN), pos(t + MIN));
+  const r = { ok: true, base: b0, pico: 0, delta: 0, picoEm: t, antes: null, quando: null, noAto: perto < 0 ? 0 : v[perto] - b0, alto: null, visto: 0 };
+  let cruza = -1; for (let i = pos(t - 2 * MIN); i <= pos(t + 5 * MIN); i++) if (v[i] >= b0 + limite) { cruza = i; break; }
+  const iPico = cruza < 0 ? maior(pos(t - 2 * MIN), pos(t + 2 * MIN)) : maior(cruza, cruza + Math.round(2 * MIN / g.passo));
+  r.pico = v[iPico]; r.delta = r.pico - b0; r.picoEm = hora(iPico); if (cruza < 0) return r;
+  let i0 = cruza; while (i0 > pos(t - 12 * MIN) && !(v[i0] <= b0 + 0.3 * limite)) i0--;
+  r.antes = (t - hora(i0)) / SEG; r.quando = r.antes > 0 ? 'antes' : r.antes >= -60 ? 'junto' : 'depois';
   /* quanto tempo ficou alto: da subida até a média de 1 min cair abaixo da metade do caminho, por 1 min seguido */
-  const lento = suaviza(g.v, 12), um = Math.round(MIN / g.passo), corte = b0 + delta / 2;
-  const desde = r.antes === null ? t : t - r.antes * SEG;
-  let ultimo = iPico;
+  const lento = suaviza(g.v, 12), um = Math.round(MIN / g.passo), corte = b0 + r.delta / 2; let ultimo = iPico;
   for (let i = iPico; i < lento.length; i++) {
     if (lento[i] !== lento[i]) { if (i - ultimo > 60) break; continue; }
-    ultimo = i;
-    if (lento[i] > corte) continue;
-    let firme = true;
-    for (let j = i; j < Math.min(lento.length, i + um); j++) if (lento[j] > corte) { firme = false; break; }
-    if (firme) { r.alto = Math.max(0, de + i * g.passo - desde) / MIN; break; }
+    ultimo = i; if (lento[i] > corte) continue;
+    let firme = true; for (let j = i; j < Math.min(lento.length, i + um); j++) if (lento[j] > corte) { firme = false; break; }
+    if (firme) { r.alto = (i - i0) * g.passo / MIN; break; }
   }
-  r.visto = Math.max(0, de + ultimo * g.passo - desde) / MIN;
-  return r;
+  r.visto = (ultimo - i0) * g.passo / MIN; return r;
 }
+const acordouComPico = f => f.ok && (f.quando === 'antes' || f.quando === 'junto');
 
 /* ---------- oxigenação ---------- */
 function medeOxigenio(sp, segs, fc, eventos, limite = PADRAO.queda) {
@@ -398,14 +408,14 @@ function analisa(blocos, dados, limites = PADRAO) {
   const { fc = VAZIA, sp = VAZIA, vfc = VAZIA } = dados, segs = linha(blocos);
   const ini = segs[0].a, fim = segs[segs.length - 1].b, fases = somaFases(segs);
   const eventos = despertares(blocos, segs);
-  for (const e of eventos) { e.fc = medeSubida(fc, e.t, e.iniBloco); e.pico = e.fc.ok && e.fc.delta >= limites.pico; }
+  for (const e of eventos) { e.fc = medeSubida(fc, e.t, e.iniBloco, segs, limites.pico); e.pico = acordouComPico(e.fc); }
   eventos.forEach((e, i) => { e.n = i + 1; e.id = String(i + 1); });
   /* despertares curtos ficam à parte, e só os que vieram com pico */
   const curtos = [];
   for (const b of blocos) for (const c of b.curtos) {
     if (c.a - b.a < 5 * MIN || eventos.some(e => Math.abs(e.t - c.a) < 4 * MIN || (e.dur && c.a >= e.t && c.a <= e.t + e.dur)) || curtos.some(e => c.a - e.t < 2 * MIN)) continue;
-    const m = medeSubida(fc, c.a, b.a);
-    if (m.ok && m.delta >= limites.pico) curtos.push({ t: c.a, dur: c.b - c.a, tipo: 'curto', ...origem(segs, c.a), iniBloco: b.a, fc: m, pico: true, n: null, id: 'c' + (curtos.length + 1) });
+    const m = medeSubida(fc, c.a, b.a, segs, limites.pico);
+    if (acordouComPico(m)) curtos.push({ t: c.a, dur: c.b - c.a, tipo: 'curto', ...origem(segs, c.a), iniBloco: b.a, fc: m, pico: true, n: null, id: 'c' + (curtos.length + 1) });
   }
   const ox = medeOxigenio(sp, segs, fc, eventos, limites.queda);
   if (ox) for (const e of [...eventos, ...curtos]) {
@@ -423,8 +433,9 @@ function analisa(blocos, dados, limites = PADRAO) {
     soma += g.v[i]; q++; if (!menor || lento[i] < menor.v) menor = { v: lento[i], t };
   }
   const idxVfc = []; for (let i = indice(vfc.t, ini); i < vfc.t.length && vfc.t[i] <= fim; i++) idxVfc.push(vfc.v[i]);
+  const dorme = segs.filter(x => x.k !== 'awake');
   return {
-    blocos, segs, ini, fim, fases, dormido: fases.dormido, eventos, curtos, comPico: eventos.filter(e => e.pico).length, ox, ondas: on,
+    blocos, segs, ini, fim, dormiuEm: dorme.length ? dorme[0].a : ini, acordouEm: dorme.length ? dorme[dorme.length - 1].b : fim, fases, dormido: fases.dormido, eventos, curtos, comPico: eventos.filter(e => e.pico).length, ox, ondas: on,
     fcMedia: q ? soma / q : null, fcMenor: menor, leituraFc: q * g.passo / Math.max(1, fases.dormido + fases.restless),
     vfcMedia: idxVfc.length ? idxVfc.reduce((x, y) => x + y, 0) / idxVfc.length : null
   };
@@ -437,6 +448,6 @@ function fcAoDormir(fc, t) {
 
 if (typeof module !== 'undefined') module.exports = {
   espaco, SEG, MIN, HORA, FASES, PADRAO, dois, diaLocal, inicioDoDia, somaDias, horaDecimal, mediana, quantil, indice, serie, VAZIA, grade, suaviza,
-  lerSessao, junta, semRepetidas, diaDaSessao, separaDia, linha, faseEm, somaFases, despertares, medeSubida, medeOxigenio, ondas, ondasNoTrecho,
+  lerSessao, junta, semRepetidas, cola, acordouComPico, diaDaSessao, separaDia, linha, faseEm, somaFases, despertares, medeSubida, medeOxigenio, ondas, ondasNoTrecho,
   analisa, fcAoDormir
 };

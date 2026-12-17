@@ -11,7 +11,7 @@ function criaExemplo({ oxigenio = false, agora = Date.now() } = {}) {
     { dia: hoje, blocos: [
       { de: '23:41', ate: '02:38', s: '23:41 light,23:58 deep,00:41 light,01:02 rem,01:19 awake,01:27 light,01:52 deep,02:09 light,02:20 rem', fim: [35, 75, 13] },
       { de: '03:52', ate: '06:47', s: '03:52 light,04:10 deep,04:29 light,05:03 rem,05:26 awake,05:33 light,06:14 rem', fim: [28, 45, 8] }],
-      meio: { '01:19': [23, 55, 5], '05:26': [1, 0, 2] }, curto: { '00:50': [21, 20, 2], '04:43': [20, 10, 2] }, onda: ['05:43', '05:55'], queda: [['01:16', 5], ['04:52', 4]],
+      meio: { '01:19': [23, 55, 5], '05:26': [20, -100, 5] }, curto: { '00:50': [21, 20, 2], '04:43': [20, 10, 2] }, onda: ['05:43', '05:55'], queda: [['01:16', 5], ['04:52', 4]],
       cochilo: [{ de: '10:05', ate: '10:52', fim: [25, 40, 7] }] }
   ];
   const r0 = sorteio(20261217);
@@ -121,6 +121,7 @@ function criaExemplo({ oxigenio = false, agora = Date.now() } = {}) {
         const r = sorteio(i + 77), [year, month, day] = N.dia.split('-').map(Number), date = { year, month, day };
         if (tipo === 'daily-resting-heart-rate') ponto.push({ dailyRestingHeartRate: { date, beatsPerMinute: String(Math.round(58 + normal(r) * 1.5)) } });
         if (tipo === 'daily-respiratory-rate') ponto.push({ dailyRespiratoryRate: { date, breathsPerMinute: Math.round((14.6 + normal(r) * 0.5) * 10) / 10 } });
+        if (tipo === 'daily-oxygen-saturation' && oxigenio) ponto.push({ dailyOxygenSaturation: { date, averagePercentage: Math.round((95.4 + normal(r) * 0.4) * 10) / 10, lowerBoundPercentage: Math.round(92.4 + normal(r) * 1.3), upperBoundPercentage: 98 + (i % 2) } });
         if (tipo === 'daily-sleep-temperature-derivations') ponto.push({ dailySleepTemperatureDerivations: { date, nightlyTemperatureCelsius: Math.round((34.1 + normal(r) * 0.25) * 100) / 100, baselineTemperatureCelsius: 34.05 } });
       });
     } else {

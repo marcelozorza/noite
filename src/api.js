@@ -44,10 +44,10 @@ function criaLeitor({ buscar, token = () => null, espera = ms => new Promise(r =
     const pts = umaFonte(await lista(tipo, `${pre} >= "${iso(a)}" AND ${pre} < "${iso(b)}"`));
     return serie(pts.map(p => { const x = p[campo]; return x && x.sampleTime ? [Date.parse(x.sampleTime.physicalTime), num(x[valor]) || NaN] : [NaN, NaN]; }));
   }
-  const dataDe = d => d ? d.year + '-' + dois(d.month) + '-' + dois(d.day) : '';
+  const dataDia = d => d ? d.year + '-' + dois(d.month) + '-' + dois(d.day) : '';
   async function diario(tipo, campo, desde, le) {
-    const pts = await lista(tipo, `${tipo.replace(/-/g, '_')}.date >= "${desde}"`, { tamanho: 1000, paginas: 2 }), m = {};
-    for (const p of pts) { const x = p[campo]; if (!x || !x.date) continue; const v = le(x); if (Number.isFinite(v)) m[dataDe(x.date)] = v; }
+    const pts = await lista(tipo, `${tipo.replace(/-/g, '_')}.date >= "${desde}"`, { tamanho: 1000, paginas: 3 }), m = {};
+    for (const p of pts) { const x = p[campo]; if (!x || !x.date) continue; const v = le(x); if (v && typeof v === 'object' ? Number.isFinite(v.media) : Number.isFinite(v)) m[dataDia(x.date)] = v; }
     return m;
   }
   return {
@@ -68,12 +68,13 @@ function criaLeitor({ buscar, token = () => null, espera = ms => new Promise(r =
     },
     async diarios(desde) {
       const tenta = p => p.catch(e => { if (e instanceof ErroLogin) throw e; return {}; });
-      const [repouso, respiracao, pele] = await Promise.all([
+      const [repouso, respiracao, pele, oxDia] = await Promise.all([
         tenta(diario('daily-resting-heart-rate', 'dailyRestingHeartRate', desde, x => num(x.beatsPerMinute) || NaN)),
         tenta(diario('daily-respiratory-rate', 'dailyRespiratoryRate', desde, x => num(x.breathsPerMinute) || NaN)),
-        tenta(diario('daily-sleep-temperature-derivations', 'dailySleepTemperatureDerivations', desde, x => num(x.nightlyTemperatureCelsius) - num(x.baselineTemperatureCelsius)))
+        tenta(diario('daily-sleep-temperature-derivations', 'dailySleepTemperatureDerivations', desde, x => num(x.nightlyTemperatureCelsius) - num(x.baselineTemperatureCelsius))),
+        tenta(diario('daily-oxygen-saturation', 'dailyOxygenSaturation', desde, x => ({ media: num(x.averagePercentage) || NaN, min: num(x.lowerBoundPercentage) || null, max: num(x.upperBoundPercentage) || null })))
       ]);
-      return { repouso, respiracao, pele };
+      return { repouso, respiracao, pele, oxDia };
     }
   };
 }

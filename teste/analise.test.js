@@ -35,7 +35,7 @@ test('pico ao acordar: base, subida e antecedência', () => {
   const t = T0 + 120 * MIN, s = sono(T0, t, [['REM', T0, t]]);
   const fc = batidas(T0 - HORA, t + HORA, x => 58 + acaso() + (x > t - 60000 ? 30 * Math.min(1, (x - t + 60000) / 50000) * (x < t + 90000 ? 1 : Math.exp(-(x - t - 90000) / 200000)) : 0));
   const e = analisa([s], { fc }).eventos; assert.equal(e.length, 1);
-  assert.ok(Math.abs(e[0].fc.delta - 30) < 2.5, 'delta ' + e[0].fc.delta); assert.ok(e[0].fc.antes > 30 && e[0].fc.antes < 65, 'antes ' + e[0].fc.antes);
+  assert.ok(Math.abs(e[0].fc.delta - 30) < 2.5, 'delta ' + e[0].fc.delta); assert.ok(e[0].fc.antes > 30 && e[0].fc.antes < 70, 'antes ' + e[0].fc.antes); assert.equal(e[0].fc.quando, 'antes');
   assert.equal(e[0].pico, true); assert.equal(e[0].de, 'rem'); assert.equal(e[0].tipo, 'final');
 });
 test('acordar sem subida não vira pico, e falta de leitura não inventa número', () => {
@@ -93,4 +93,16 @@ test('despertar curto com pico fica fora da contagem principal', () => {
   const c = T0 + 60 * MIN, t = T0 + 180 * MIN, w = { type: 'AWAKE', startTime: new Date(c).toISOString(), endTime: new Date(c + MIN).toISOString() }, w2 = { ...w, startTime: new Date(T0 + 100 * MIN).toISOString(), endTime: new Date(T0 + 101 * MIN).toISOString() };
   const s = sono(T0, t, [['LIGHT', T0, t]], { curtos: [w, w2] }), N = analisa([s], { fc: batidas(T0 - HORA, t + HORA, x => Math.abs(x - c) < MIN ? 82 : 58) });
   assert.equal(N.eventos.length, 1); assert.deepEqual(N.curtos.map(e => [e.id, e.t]), [['c1', c]]);
+});
+test('subida no mesmo minuto conta como pico, e subida depois não conta', () => {
+  const t = T0 + 120 * MIN, s = sono(T0, t, [['DEEP', T0, t]]), caso = atraso => analisa([s], { fc: batidas(T0 - HORA, t + HORA, x => 57 + (acaso() - .5) + (x >= t + atraso * 1000 ? 26 : 0)) }).eventos[0];
+  const j = caso(45), d = caso(80); assert.deepEqual([j.fc.quando, j.pico], ['junto', true]); assert.deepEqual([d.fc.quando, d.pico], ['depois', false]); assert.ok(d.fc.noAto < 4, 'no ato ' + d.fc.noAto); assert.ok(d.fc.delta > 24);
+});
+test('registros partidos com 1 minuto de intervalo viram um sono só', () => {
+  const l = cola([sono(T0, T0 + 23 * MIN, [], { id: 'a' }), sono(T0 + 24 * MIN, T0 + 104 * MIN, [], { id: 'b' }), sono(T0 + 150 * MIN, T0 + 170 * MIN, [], { id: 'c' })]);
+  assert.deepEqual(l.map(s => [s.id, (s.b - s.a) / MIN]), [['a', 104], ['c', 20]]); assert.equal(l[0].segs.filter(x => x.k === 'awake').length, 1); assert.equal(cola(l).length, 2);
+});
+test('horário de dormir ignora o tempo acordado no começo do registro', () => {
+  const s = sono(T0, T0 + 60 * MIN, [['AWAKE', T0, T0 + 13 * MIN], ['LIGHT', T0 + 13 * MIN, T0 + 58 * MIN], ['AWAKE', T0 + 58 * MIN, T0 + 60 * MIN]]), N = analisa([s], {});
+  assert.deepEqual([(N.dormiuEm - T0) / MIN, (N.acordouEm - T0) / MIN, N.eventos.length, (N.eventos[0].t - T0) / MIN], [13, 58, 1, 58]);
 });

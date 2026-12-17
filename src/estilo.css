@@ -30,7 +30,12 @@ h3 { font-size: 16px; line-height: 1.35; font-weight: 680; }
 .datas button { width: 48px; height: 48px; display: grid; place-items: center; border-radius: 12px; }
 .datas button:disabled { opacity: .28; cursor: default; }
 .datas svg { width: 22px; height: 22px; }
-.datas p { font-weight: 640; text-align: center; }
+.data { position: relative; font-weight: 640; text-align: center; min-height: 48px; display: inline-flex; align-items: center; padding: 0 10px; cursor: pointer; text-decoration: underline; text-decoration-color: var(--borda); text-underline-offset: 5px; }
+.data input { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; border: 0; padding: 0; pointer-events: none; }
+.data:focus-within { outline: 2px solid var(--tinta); outline-offset: -4px; border-radius: 10px; }
+.entra { display: flex; gap: 8px; flex: 1 1 300px; }
+.entra input { flex: 1 1 auto; min-width: 0; min-height: 48px; border-radius: 12px; border: 1px solid var(--borda); background: var(--fundo); padding: 0 12px; font-size: 16px; }
+.botao:disabled { opacity: .35; cursor: default; }
 .cabeca { padding: 10px var(--lado) 12px; }
 .cabeca p { margin-top: 8px; color: var(--tinta2); max-width: 66ch; text-wrap: pretty; line-height: 1.42; }
 .cabeca .conferir { color: var(--tinta); margin-top: 4px; }
@@ -129,6 +134,8 @@ th { font-weight: 640; color: var(--tinta2); }
 .noites .pista i { position: absolute; top: 0; height: 100%; }
 .noites .pista u { position: absolute; top: 50%; width: 10px; height: 10px; margin: -5px 0 0 -5px; border-radius: 50%; background: var(--pico); box-shadow: 0 0 0 2px var(--fundo); }
 .noites .pista u.sem { background: var(--fundo); box-shadow: 0 0 0 1.5px var(--tinta) inset, 0 0 0 1.5px var(--fundo); }
+.noites .pista u.nd { width: 7px; height: 7px; margin: -3.5px 0 0 -3.5px; background: var(--tinta2); box-shadow: 0 0 0 1.5px var(--fundo); }
+.legenda .bola.nd { width: 7px; height: 7px; background: var(--tinta2); }
 .legenda { display: flex; flex-wrap: wrap; gap: 6px 16px; font-size: 14px; color: var(--tinta2); }
 .legenda span { display: inline-flex; align-items: center; gap: 7px; }
 .legenda .bola { width: 10px; height: 10px; border-radius: 50%; background: var(--pico); }
