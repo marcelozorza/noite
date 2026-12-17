@@ -1,0 +1,21 @@
+<div class="app" id="app">
+  <div id="topo"></div>
+  <main id="tela" tabindex="-1"></main>
+</div>
+<nav class="abas" id="abas" aria-label="Seções">
+  <button type="button" data-aba="noite">Noite</button>
+  <button type="button" data-aba="cochilos">Cochilos</button>
+  <button type="button" data-aba="historico">Histórico</button>
+  <button type="button" data-aba="ajustes">Ajustes</button>
+</nav>
+<dialog id="novo-cochilo" aria-labelledby="t-cochilo">
+  <form method="dialog" id="f-cochilo">
+    <h2 id="t-cochilo">Adicionar cochilo</h2>
+    <p class="fraco pq">Para quando a pulseira não registrou. O app busca os batimentos desse horário e faz a mesma análise. Fica salvo só neste aparelho.</p>
+    <div class="campo"><label for="c-dia">Dia</label><input id="c-dia" type="date" required></div>
+    <div class="dupla"><div class="campo"><label for="c-de">Dormiu às</label><input id="c-de" type="time" required></div><div class="campo"><label for="c-ate">Acordou às</label><input id="c-ate" type="time" required></div></div>
+    <p class="erro" id="c-erro" role="alert" hidden></p>
+    <div class="acoes"><button class="botao forte" type="submit">Adicionar</button><button class="botao" type="button" data-fecha>Cancelar</button></div>
+  </form>
+</dialog>
+<p class="so-leitor" id="anuncio" aria-live="polite"></p>
